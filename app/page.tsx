@@ -2,7 +2,7 @@ import React from 'react'
 
 const Home = () => {
   return (
-    <div>home</div>
+    <div className="bg-info-dark text-white text-3xl">home</div>
   )
 }
 
