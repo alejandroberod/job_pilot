@@ -18,4 +18,63 @@ After building any component — update this file with the component name, file 
 
 ## Components
 
-_Empty. Components will be added here as they are built._
+### Navbar
+**File:** `components/layout/Navbar.tsx`
+```
+bg-surface border-b border-border h-16 sticky top-0 z-50
+max-w-[1440px] mx-auto px-6 flex items-center justify-between
+Logo: Image 36×36 + text-[19px] font-bold text-text-darkest
+Nav links: text-sm font-medium text-text-dark hover:text-accent
+CTA button: px-4 py-2 bg-overlay text-white rounded-md
+```
+
+### Footer
+**File:** `components/layout/Footer.tsx`
+```
+bg-surface border-t border-border py-8
+max-w-[1440px] mx-auto px-6 flex items-center justify-between
+Logo: same as Navbar
+Nav links: text-sm font-medium text-text-secondary hover:text-text-primary
+```
+
+### Hero
+**File:** `components/homepage/Hero.tsx`
+```
+pt-20 — background: linear-gradient(180deg, var(--color-accent-light) 0%, var(--color-surface) 65%)
+Heading: text-[52px] font-bold text-text-primary leading-[1.15] tracking-tight max-w-2xl
+Subtitle: text-base text-text-secondary leading-6 max-w-[480px]
+Primary button: px-5 py-2.5 bg-overlay text-white rounded-md
+Secondary button: px-5 py-2.5 bg-surface border border-border text-text-primary rounded-md
+Dashboard preview: rounded-2xl border border-border shadow-xl overflow-hidden
+```
+
+### Features
+**File:** `components/homepage/Features.tsx`
+```
+bg-background py-24
+Section grid: grid grid-cols-2 gap-20 items-center
+Section heading: text-[32px] font-semibold text-text-primary leading-tight
+Feature item title: text-sm font-semibold text-text-primary
+Feature item desc: text-sm text-text-secondary leading-5
+Screenshot card: rounded-2xl border border-border shadow-lg overflow-hidden
+```
+
+### Testimonial
+**File:** `components/homepage/Testimonial.tsx`
+```
+bg-surface-secondary py-24
+Quote: text-2xl font-medium text-text-primary leading-9 max-w-2xl mx-auto text-center
+Avatar: Image 48×48 rounded-full
+Name: text-sm font-semibold text-text-primary
+Role: text-xs text-text-muted
+```
+
+### CtaBanner
+**File:** `components/homepage/CtaBanner.tsx`
+```
+py-24 — background: linear-gradient(125deg, var(--color-accent-dark) 0%, var(--color-accent) 55%, var(--color-accent-light) 100%)
+Heading: text-[40px] font-bold text-white leading-tight max-w-lg
+Subtitle: text-base text-white/80 max-w-md
+Primary button: px-6 py-3 bg-white text-text-darkest font-semibold rounded-md
+Secondary button: px-6 py-3 text-white border border-white/40 rounded-md
+```
