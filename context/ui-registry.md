@@ -78,3 +78,62 @@ Subtitle: text-base text-white/80 max-w-md
 Primary button: px-6 py-3 bg-white text-text-darkest font-semibold rounded-md
 Secondary button: px-6 py-3 text-white border border-white/40 rounded-md
 ```
+
+### Auth Page Shell
+**File:** `app/(auth)/login/page.tsx`
+Last updated: 2026-06-08
+
+| Property         | Class                                          |
+| ---------------- | ---------------------------------------------- |
+| Page background  | `bg-background`                                |
+| Card background  | `bg-surface`                                   |
+| Card border      | `border border-border`                         |
+| Card radius      | `rounded-2xl`                                  |
+| Card padding     | `p-8`                                          |
+| Card shadow      | `shadow-sm`                                    |
+| Heading          | `text-2xl font-semibold text-text-primary text-center` |
+| Subtitle         | `text-sm text-text-secondary text-center`      |
+| Button gap       | `gap-3` between icon and label                 |
+| Back link        | `text-xs text-text-muted hover:text-text-primary transition-colors` |
+
+**Pattern notes:**
+Any future auth page (e.g. forgot password, email verify) must use this same shell: `min-h-screen bg-background flex items-center justify-center p-4` wrapping a `max-w-sm` container. Card is always `rounded-2xl p-8 shadow-sm`. Logo block is identical to Navbar (36×36 image + `text-[19px] font-bold text-text-darkest`).
+
+---
+
+### OAuth Button
+**File:** `app/(auth)/login/page.tsx`
+Last updated: 2026-06-08
+
+| Property      | Class                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| Background    | `bg-surface`                                                                                        |
+| Border        | `border border-border`                                                                              |
+| Radius        | `rounded-md`                                                                                        |
+| Padding       | `px-4 py-2.5`                                                                                       |
+| Text          | `text-sm font-medium text-text-primary`                                                             |
+| Icon size     | 18×18 inline SVG                                                                                    |
+| Icon gap      | `gap-3`                                                                                             |
+| Hover state   | `hover:bg-surface-secondary`                                                                        |
+| Transition    | `transition-colors`                                                                                 |
+| Full width    | `w-full flex items-center justify-center`                                                           |
+
+**Pattern notes:**
+OAuth buttons are always outlined (not filled). `bg-surface` + `border-border` — never `bg-accent`. Provider icon is 18×18 inline SVG at the left with `gap-3` before the label. Buttons are wrapped in `<form action={serverAction}>` for progressive enhancement. Stack multiple OAuth buttons with `gap-3` between them.
+
+---
+
+### Inline Error Banner
+**File:** `app/(auth)/login/page.tsx`
+Last updated: 2026-06-08
+
+| Property   | Class                                                      |
+| ---------- | ---------------------------------------------------------- |
+| Background | `bg-error/10`                                              |
+| Border     | `border border-error/20`                                   |
+| Radius     | `rounded-md`                                               |
+| Padding    | `px-4 py-3`                                                |
+| Text       | `text-sm text-error text-center`                           |
+
+**Pattern notes:**
+Used for auth-level errors surfaced via URL `?error=` params. For form field errors (future profile/job forms), use inline field-level text instead. Error text always comes from a keyed `ERROR_MESSAGES` map — never render raw query param values.

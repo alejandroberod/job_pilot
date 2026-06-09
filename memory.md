@@ -1,85 +1,94 @@
-# Memory — Homepage (Feature 01)
+# Memory — Feature 02 Auth
 
-Last updated: 2026-06-07
+Last updated: 2026-06-08
 
 ## What was built
 
-### app/layout.tsx — updated
-- Replaced Geist fonts with Inter via `next/font/google`
-- Variable set to `--font-sans` (matches the `@theme` token already in globals.css)
-- Updated metadata: title "JobPilot — AI-Powered Job Search"
-- Applied `inter.variable` to `<html>` tag, removed Geist variable classes
+### .env.local — corrected + extended
+- `NEXT_PUBLIC_INSFORGE_URL` fixed from wrong project ID (`uaj7smrs`) to correct one (`i642g6eq`)
+- `NEXT_PUBLIC_INSFORGE_ANON_KEY` replaced with fresh key from `get-anon-key` MCP
+- `NEXT_PUBLIC_APP_URL=http://localhost:3000` added (required for OAuth redirectTo)
 
-### components/layout/Navbar.tsx — created
-- Sticky top navbar, white bg, border-bottom
-- Logo: `public/logo.png` (36×36) + "jobpilot" text
-- Three nav links: Dashboard, Find Jobs, Profile — all link to their respective routes
-- "Start for free" CTA button linking to `/login` — dark (`bg-overlay`) style
+### insforge.toml — created
+- Exported live config via `npx @insforge/cli config export`
+- Added `http://localhost:3000/api/auth/callback` to `allowed_redirect_urls`
+- Applied via `npx @insforge/cli config apply --auto-approve`
 
-### components/layout/Footer.tsx — created
-- Same logo pattern as Navbar
-- Nav links: Dashboard, Find Jobs, Profile (text-secondary style)
+### lib/insforge-client.ts — created
+- `createBrowserClient()` from `@insforge/sdk/ssr` — for Client Components
 
-### components/homepage/Hero.tsx — created
-- Light purple-to-white vertical gradient background (`accent-light` → `surface` at 65%)
-- Heading: "Job hunting is hard. Your tools shouldn't be." at 52px
-- Subtitle paragraph
-- Two buttons: "Get Started" (`bg-overlay`, dark) → `/login` | "Find Your First Match" (outlined) → `/find-jobs`
-- Full-width dashboard screenshot card: `public/images/dashboard-demo.png` in rounded card with shadow
+### lib/insforge-server.ts — created
+- `createInsforgeServer()` async factory using `createServerClient({ cookies: await cookies() })` — for Server Components and Route Handlers
 
-### components/homepage/Features.tsx — created
-- Two alternating two-column sections on `bg-background`
-- Row 1: "Manage Your Job Search With Ease" — text left, `public/images/jobs-lists.png` right — 3 feature bullets
-- Row 2: "Apply With More Confidence, Every Time" — `public/images/agnet-log.png` left, paragraphs right
-- Screenshots in `rounded-2xl border border-border shadow-lg` cards
+### app/api/auth/refresh/route.ts — created
+- `createRefreshAuthRouter()` — browser client calls this to refresh expired access tokens
 
-### components/homepage/Testimonial.tsx — created
-- `bg-surface-secondary` section
-- Quote, `public/images/user-icon.png` (48×48 rounded-full), name + role
+### app/api/auth/callback/route.ts — created
+- Handles `GET ?insforge_code=...` after OAuth provider redirects back
+- Reads `insforge_code_verifier` from httpOnly cookie
+- Calls `client.auth.exchangeOAuthCode(code, codeVerifier)`
+- Sets auth cookies via `setAuthCookies()` and redirects to `/dashboard`
+- On any failure → redirects to `/login?error=oauth_failed|missing_verifier|exchange_failed`
 
-### components/homepage/CtaBanner.tsx — created
-- 3-stop diagonal gradient: `accent-dark` (0%) → `accent` (55%) → `accent-light` (100%) at 125deg
-- "Your next job search can feel a lot less overwhelming"
-- "Get Started" white button → `/login` | "Find Your First Match" outlined → `/find-jobs`
+### actions/auth.ts — created
+- `initiateOAuth(provider)` Server Action
+- Calls `signInWithOAuth(provider, { redirectTo: APP_URL/api/auth/callback, skipBrowserRedirect: true })`
+- Stores `codeVerifier` in httpOnly cookie `insforge_code_verifier` (maxAge 600s)
+- Calls `redirect(data.url)` to send user to OAuth provider
 
-### app/page.tsx — updated
-- Replaced placeholder with full page assembly: Navbar + Hero + Features + Testimonial + CtaBanner + Footer
+### app/(auth)/login/page.tsx — created
+- Server Component — reads `searchParams` (Promise in Next.js 16) for `?error=`
+- Logo + card layout — centered on `bg-background`, card is `bg-surface rounded-2xl p-8 shadow-sm border-border`
+- Google OAuth button + GitHub OAuth button — each wrapped in `<form action={initiateOAuth.bind(null, provider)}>`
+- Inline error banner (`bg-error/10 border-error/20`) when `?error=` is present
+- No `"use client"` needed — buttons use progressive-enhancement Server Action forms
+
+### proxy.ts — created (Next.js 16 convention, replaces middleware.ts)
+- `export async function proxy(request: NextRequest)` — Next.js 16 renames middleware to proxy
+- Calls `updateSession({ requestCookies: { get: ... }, responseCookies: response.cookies })`
+- Protected routes: `/dashboard`, `/profile`, `/find-jobs` — redirects to `/login` if no access token
+- Auth route: `/login` — redirects to `/dashboard` if already authenticated
+- Matcher excludes `api/`, `_next/static`, `_next/image`, and files with extensions
 
 ## Decisions made
 
-- **No shadcn/ui or lucide-react installed yet** — homepage built with pure Tailwind + design tokens. These will be needed from Feature 05 (Profile Page) onward when interactive components are required.
-- **Dark buttons use `bg-overlay` (#111827)** — not `bg-accent`. The primary CTA style on the homepage is dark/navy, not purple. Purple (`bg-accent`) is reserved for in-app interactive elements.
-- **CTA gradient uses 3 stops** — `accent-dark → accent → accent-light` at 125deg. Single-stop `accent → accent-dark` was too subtle and didn't match the design.
-- **Hero background uses inline `style` prop** — Tailwind v4 doesn't have a built-in gradient utility that references CSS variables, so inline style with `var(--color-*)` references is the correct approach for gradients.
-- **All components are Server Components** — no `"use client"` needed for the homepage, everything is static markup.
-- **HowItWorks.tsx not created** — the design doesn't show a "How It Works" section. Architecture.md lists it but it's not in the landing-page.png design. Created Testimonial.tsx and CtaBanner.tsx instead.
+- **SSR OAuth pattern** — Using `skipBrowserRedirect: true` + server-side code exchange in a Route Handler so the refresh token lands in an httpOnly cookie. Never auto-redirected in the browser. See `ssr-integration.md` skill.
+- **Callback is a Route Handler, not a Page** — Architecture doc says `app/(auth)/callback/page.tsx` but SSR requires a Route Handler at `app/api/auth/callback/route.ts` to write cookies. The page doesn't exist — the Route Handler handles it.
+- **proxy.ts, not middleware.ts** — Next.js 16 renames the file convention. The function is named `proxy`, not `middleware`. The file is `proxy.ts` at project root.
+- **requestCookies adapter in proxy.ts** — `request.cookies` (Next.js `RequestCookies`) has a slightly different `.set` signature than InsForge's `CookieStore`. Fixed by passing an adapter `{ get: (name) => request.cookies.get(name)?.value }` instead of `request.cookies` directly.
+- **No email/password auth** — Login page is OAuth-only per the build plan. The backend has `requireEmailVerification: true` and `verifyEmailMethod: "code"` but these are irrelevant since we're not adding email/password signup.
+- **InsForge backend URL was wrong in .env.local** — The `.env.local` shipped with `uaj7smrs.us-east.insforge.app` but the MCP config (`.mcp.json`) uses `i642g6eq.us-east.insforge.app`. The MCP is authoritative. Fixed.
 
 ## Problems solved
 
-- **Inter font variable**: `layout.tsx` was using Geist. Changed to Inter with `variable: "--font-sans"` which plugs into the existing `@theme` token in globals.css — no config change needed.
-- **Hero background**: First implementation used `bg-surface` (white). Design clearly shows a light lavender gradient. Fixed to `linear-gradient(180deg, var(--color-accent-light) 0%, var(--color-surface) 65%)`.
-- **CTA gradient**: First implementation used nearly identical purple shades (`accent` → `accent-dark`), gradient was invisible. Fixed to 3-stop spanning `accent-dark` → `accent` → `accent-light` which gives the visible blue-to-lavender shift matching the design.
+- **CLI needed linking before config export/apply** — Ran `npx @insforge/cli link --api-base-url https://i642g6eq.us-east.insforge.app --api-key ik_d1379593d7e69521641fd75a536144ec` to link the project. The API key comes from `.mcp.json`.
+- **`config apply` hangs without --auto-approve** — The CLI prompts for confirmation interactively. Use `--auto-approve` flag in non-interactive environments.
+- **TypeScript error in proxy.ts** — `request.cookies` is `RequestCookies` with a different `.set` overload than `CookieStore`. Fix: pass `{ get: (name: string) => request.cookies.get(name)?.value }` adapter instead of `request.cookies` directly.
+- **Stale `.next/dev/types/validator.ts` errors** — The `.next` directory had stale type validator entries from a previous dev run referencing `app/(auth)/callback/page.js` (which doesn't exist) and `app/profile/page.js` (future feature). Fixed by deleting the `.next` directory. TypeScript passes clean after.
 
 ## Current state
 
-- **Feature 01 Homepage: complete** — all sections built, design matched, TypeScript clean.
-- No logic wired — all links are static (`/login`, `/find-jobs`, `/dashboard`, `/profile`). These will be functional once auth and routing are built.
-- No packages installed beyond the initial scaffold (next, react, react-dom, tailwindcss). No shadcn/ui, no lucide-react, no InsForge client yet.
-- globals.css has all design tokens correctly defined — no changes needed there.
-- ui-registry.md is populated with all 6 homepage components and their exact classes.
+- **Feature 02 Auth: complete** — All files created, TypeScript clean, zero errors.
+- OAuth flow is fully wired: Login page → Server Action → InsForge OAuth → callback Route Handler → `/dashboard`.
+- `allowedRedirectUrls` in InsForge backend now includes `http://localhost:3000/api/auth/callback`.
+- `/dashboard`, `/profile`, `/find-jobs` are protected by `proxy.ts` — unauthenticated users redirected to `/login`.
+- No `/dashboard` page exists yet — users who successfully log in will hit a 404 until Feature 14 builds it. This is expected per the build plan order.
+- `@insforge/sdk@latest` installed.
+- `insforge.toml` exists at project root with full config snapshot.
 
 ## Next session starts with
 
-**Feature 02 — Auth** (build-plan.md step 02):
-- Login page UI: `/app/(auth)/login/page.tsx` — Google OAuth button + GitHub OAuth button
-- OAuth callback handler: `/app/(auth)/callback/page.tsx`
-- Middleware: `middleware.ts` — protect `/dashboard`, `/profile`, `/find-jobs`, `/find-jobs/[id]`
-- InsForge client setup: `lib/insforge-client.ts` + `lib/insforge-server.ts`
-- After login → redirect to `/dashboard`
+**Feature 03 — PostHog Initialization** (build-plan.md step 03):
+- Create `lib/posthog-client.ts` — PostHog browser client, initialized with `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`
+- Create `lib/posthog-server.ts` — PostHog server client with `flushAt: 1` and `flushInterval: 0`
+- Wrap root app layout with PostHog provider
+- Wire `posthog.identify(userId)` after successful login
+- Wire `posthog.reset()` on logout
 
-Before building auth, check AGENTS.md for an installed InsForge skill and read `context/library-docs.md` InsForge section.
+Before building PostHog, check AGENTS.md for an installed PostHog skill and read `context/library-docs.md` PostHog section.
 
 ## Open questions
 
-- The `HowItWorks.tsx` file listed in architecture.md was not created because it doesn't appear in the landing page design. Confirm with user if it's needed or if the architecture listing should be updated.
-- `public/images/user-icon.png` is used in Testimonial — confirm this image contains a real person's photo or if it should be replaced with a generated avatar before demo.
+- **No /dashboard page yet** — After login, users land on `/dashboard` which returns 404. This is acceptable since auth is built before the dashboard (Feature 14). Worth noting in case QA tests the login flow end-to-end.
+- **Production redirect URL** — `insforge.toml` only has `http://localhost:3000/api/auth/callback`. When deploying, add the production URL to `allowed_redirect_urls` and re-run `config apply`.
+- **HowItWorks.tsx** from previous session — Still unresolved. Architecture.md lists it but it was skipped in Feature 01 as it wasn't in the landing page design. Check with user if it should be built or if architecture.md should be updated.
