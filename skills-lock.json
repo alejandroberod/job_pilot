@@ -13,6 +13,12 @@
       "skillPath": "skills/imprint/SKILL.md",
       "computedHash": "ee690f88ca7b099220f8f895b12ef84ed7a2e1a1ce988d92ccd82fac4cfe3e36"
     },
+    "insforge": {
+      "source": "insforge/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/insforge/SKILL.md",
+      "computedHash": "8742d80fb0be80990dbb360d293770569d036605c32e2593532653ed7565c3b3"
+    },
     "recover": {
       "source": "JavaScript-Mastery-Pro/skills",
       "sourceType": "github",
