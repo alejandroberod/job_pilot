@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
+import { PostHogIdentify } from "./posthog-identify";
 import { PostHogPageView } from "./posthog-pageview";
 import { PHProvider } from "./providers";
 
@@ -24,6 +25,9 @@ export default function RootLayout({
         <body className="min-h-full flex flex-col bg-background">
           <Suspense>
             <PostHogPageView />
+          </Suspense>
+          <Suspense>
+            <PostHogIdentify />
           </Suspense>
           {children}
         </body>

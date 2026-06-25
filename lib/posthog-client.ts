@@ -1,13 +1,17 @@
 import posthog from "posthog-js";
 
 export function initPostHog() {
-  if (typeof window !== "undefined") {
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-      capture_pageview: false,
-      capture_pageleave: true,
-    });
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (typeof window === "undefined") return;
+  if (!key) {
+    console.warn("[PostHog] NEXT_PUBLIC_POSTHOG_KEY is not set — analytics disabled");
+    return;
   }
+  posthog.init(key, {
+    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    capture_pageview: false,
+    capture_pageleave: true,
+  });
 }
 
 export { posthog };
