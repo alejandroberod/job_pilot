@@ -1,67 +1,55 @@
-# Memory — Feature 03 PostHog Initialization (complete + reviewed)
+# Memory — Feature 03 PostHog Initialization + Homepage fixes (complete)
 
 Last updated: 2026-06-25
 
 ## What was built
 
-### app/posthog-identify.tsx — created
-- Async server component
-- Calls `client.auth.getCurrentUser()` (the correct async method — see Problems Solved)
-- If user present, renders `PostHogIdentifyClient` passing `userId` and `email`
-- `catch (error)` logs `console.error("[PostHogIdentify]", error)` before returning null
+### PostHog initialization (Feature 03 — complete + reviewed + all issues fixed)
 
-### app/posthog-identify-client.tsx — created
-- `"use client"` component
-- Calls `posthog.identify(userId, { email })` inside `useEffect` once PostHog instance is ready
-- Fires on every page load — PostHog deduplicates repeated identify calls internally
+- `app/posthog-identify.tsx` — async server component, calls `client.auth.getCurrentUser()`, renders `PostHogIdentifyClient`
+- `app/posthog-identify-client.tsx` — `"use client"`, calls `posthog.identify(userId, { email })` in useEffect
+- `lib/use-track-event.ts` — typed `TrackEventHooks`, all four project events ready to wire into future pages
+- `app/layout.tsx` — `<PostHogIdentify />` added in its own `<Suspense>` block
+- `app/providers.tsx` — refactored to call `initPostHog()` from `lib/posthog-client` (no more inline init)
+- `lib/posthog-client.ts` — guards missing key with `console.warn`, no `!` assertion
+- `lib/posthog-server.ts` — guards missing key with `console.warn`, falls back to empty string
 
-### lib/use-track-event.ts — created
-- `"use client"` hook
-- Declares explicit `TrackEventHooks` return type
-- Exposes all four project-defined events:
-  - `jobSearchStarted(userId, jobTitle, location)` → `job_search_started`
-  - `jobFound(userId, source, matchScore)` → `job_found`
-  - `profileCompleted(userId)` → `profile_completed`
-  - `companyResearched(userId, jobId, company)` → `company_researched`
-- Safe: uses optional chaining on posthog instance
+### HowItWorks (Feature 01 gap — now complete)
 
-### app/layout.tsx — updated
-- Added `<PostHogIdentify />` wrapped in its own `<Suspense>` block alongside `<PostHogPageView />`
+- `components/homepage/HowItWorks.tsx` — 3-step section: "Set up your profile", "Search and match jobs", "Research and apply"
+- `app/page.tsx` — `<HowItWorks />` added between `<Hero />` and `<Features />`
 
-### app/providers.tsx — refactored
-- Removed inline `posthog.init()` call
-- Now imports `initPostHog` and `posthog` from `@/lib/posthog-client`
-- Single canonical init source
+### Logout + posthog.reset() (Feature 03 gap — now complete)
 
-### lib/posthog-client.ts — updated
-- Guards against missing `NEXT_PUBLIC_POSTHOG_KEY` with `console.warn` and early return
-- No more non-null assertion (`!`)
+- `actions/auth.ts` — `signOut()` Server Action added: calls `client.auth.signOut()`, `clearAuthCookies(cookieStore)`, then `redirect('/login')`
+- `components/layout/LogoutButton.tsx` — `"use client"`, calls `posthog.reset()` then `signOut()` on click
+- `components/layout/NavbarAuth.tsx` — async server component: returns `<LogoutButton />` for authenticated users, `<Link href="/login">Start for free</Link>` for guests
+- `components/layout/Navbar.tsx` — hardcoded "Start for free" link replaced with `<Suspense><NavbarAuth /></Suspense>`
 
-### lib/posthog-server.ts — updated
-- Guards against missing `NEXT_PUBLIC_POSTHOG_KEY` with `console.warn`
-- Falls back to empty string key instead of asserting with `!`
+### Context updated
+- `context/ui-registry.md` — HowItWorks, LogoutButton, NavbarAuth registered
 
 ## Decisions made
 
-- **Canonical PostHog init lives in `lib/posthog-client.ts`** — `providers.tsx` calls `initPostHog()` from there. Never inline `posthog.init()` anywhere else.
-- **Identity pattern: server → client handoff** — `PostHogIdentify` (server) calls `getCurrentUser()` server-side, passes `userId`/`email` as props to `PostHogIdentifyClient` (client) which calls `posthog.identify()`. Avoids a redundant client-side auth request.
-- **`posthog.reset()` deferred** — No logout flow exists yet. Must be added to the logout Server Action when it is built.
-- **`useTrackEvent` lives in `lib/`** — Architecture has no `hooks/` folder; the hook is a thin PostHog wrapper that belongs alongside other lib utilities.
+- **Canonical PostHog init in `lib/posthog-client.ts`** — `providers.tsx` calls `initPostHog()` from there. Never inline `posthog.init()` elsewhere.
+- **Identity pattern: server → client handoff** — `PostHogIdentify` (server) fetches user via `getCurrentUser()`, passes `userId`/`email` as props to `PostHogIdentifyClient` (client) which calls `posthog.identify()`.
+- **`posthog.reset()` fires client-side before the server redirect** — `LogoutButton` calls `posthog.reset()` first, then awaits the `signOut()` Server Action which clears cookies and redirects.
+- **`clearAuthCookies` from `@insforge/sdk/ssr`** — confirmed exported at `ssr.d.ts:55`. Same API shape as `setAuthCookies`. Used in `signOut()` to wipe auth cookies server-side.
+- **NavbarAuth uses same server→client pattern as PostHogIdentify** — async server component checks auth, client component handles interactive behavior.
+- **`max-w-[1440px]` kept as-is** — Tailwind v4 suggests `max-w-360` but all existing components use `max-w-[1440px]`. Consistency takes precedence. Change all at once if desired.
 
 ## Problems solved
 
-- **`auth.getUser()` does not exist on the server client** — TypeScript error `Property 'getUser' does not exist on type 'Auth'`. The correct method is `auth.getCurrentUser()` — async, returns `{ data: { user: UserSchema | null }, error }`. `getUser()` is on `SessionManager` (in-memory, browser only).
-- **Duplicate PostHog init** — `providers.tsx` was calling `posthog.init()` independently of `lib/posthog-client.ts`, making the lib file dead code. Fixed by importing `initPostHog()` from the lib.
+- **`auth.getUser()` does not exist on server client** — correct method is `auth.getCurrentUser()` (async, returns `{ data: { user }, error }`). `getUser()` is synchronous and browser-only (`SessionManager`).
+- **Duplicate PostHog init** — `providers.tsx` was inlining `posthog.init()` independently. Fixed by importing `initPostHog()` from `lib/posthog-client`.
 
 ## Current state
 
-- **Feature 03 PostHog Initialization: complete** — implemented, reviewed, and all review issues resolved
-- PostHog browser client initialized and wrapping the entire app
-- Pageview tracking (`$pageview`) active on every route change
-- User identity tracking active on every authenticated page load
-- All four project events wired and ready in `useTrackEvent()` — will be called from Find Jobs, Profile, and Job Details pages when those are built
-- Server-side PostHog client (`getPostHogServer()`) ready for API routes
-- `progress-tracker.md` updated: Feature 03 marked complete, next is Feature 04
+- **Feature 01 Homepage: fully complete** — HowItWorks added, all five sections present
+- **Feature 03 PostHog Initialization: fully complete** — init, pageview, identify, reset, all four events
+- **No open review issues** — all items from the Feature 03 review are resolved
+- `progress-tracker.md`: Feature 03 marked complete, next is Feature 04
+- `ui-registry.md`: HowItWorks, LogoutButton, NavbarAuth registered
 
 ## Next session starts with
 
@@ -77,7 +65,6 @@ Create in this order:
 
 ## Open questions
 
-- **`posthog.reset()` on logout** — Must be added when a logout action/button is built. Reminder: call `posthog.reset()` inside the logout Server Action or handler.
-- **HowItWorks.tsx** — Listed in `architecture.md` but skipped in Feature 01. Confirm with user whether to build it or remove it from the architecture doc.
+- **`max-w-[1440px]` vs `max-w-360`** — Tailwind v4 canonical form is `max-w-360`. All components currently use `max-w-[1440px]`. Decide whether to migrate all at once.
 - **Production redirect URL** — `insforge.toml` only has `http://localhost:3000/api/auth/callback`. Add production URL before deploying.
 - **No `/dashboard` page** — Stub at `app/dashboard/page.tsx` returns placeholder `<div>page</div>`. Expected — Feature 14 builds it.

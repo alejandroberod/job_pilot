@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createServerClient } from '@insforge/sdk/ssr'
+import { clearAuthCookies, createServerClient } from '@insforge/sdk/ssr'
 
 export async function initiateOAuth(provider: string) {
   const client = createServerClient()
@@ -25,4 +25,12 @@ export async function initiateOAuth(provider: string) {
   })
 
   redirect(data.url)
+}
+
+export async function signOut() {
+  const cookieStore = await cookies()
+  const client = createServerClient({ cookies: cookieStore })
+  await client.auth.signOut()
+  clearAuthCookies(cookieStore)
+  redirect('/login')
 }

@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { NavbarAuth } from "./NavbarAuth";
 
 export function Navbar() {
   return (
@@ -30,12 +32,13 @@ export function Navbar() {
           </Link>
         </nav>
 
-        <Link
-          href="/login"
-          className="px-4 py-2 bg-overlay text-white text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
+        <Suspense
+          fallback={
+            <div className="w-24 h-9 rounded-md bg-overlay/20 animate-pulse" />
+          }
         >
-          Start for free
-        </Link>
+          <NavbarAuth />
+        </Suspense>
       </div>
     </header>
   );

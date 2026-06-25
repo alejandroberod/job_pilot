@@ -79,6 +79,34 @@ Primary button: px-6 py-3 bg-white text-text-darkest font-semibold rounded-md
 Secondary button: px-6 py-3 text-white border border-white/40 rounded-md
 ```
 
+### HowItWorks
+**File:** `components/homepage/HowItWorks.tsx`
+```
+bg-surface py-24
+Section label: text-sm font-medium text-accent mb-3
+Heading: text-[32px] font-semibold text-text-primary leading-tight
+Subtitle: text-sm text-text-secondary max-w-md mx-auto leading-6
+Step grid: grid grid-cols-3 gap-8
+Step number badge: w-10 h-10 rounded-full bg-accent-light flex items-center justify-center
+Step number text: text-sm font-semibold text-accent
+Step title: text-sm font-semibold text-text-primary
+Step description: text-sm text-text-secondary leading-6
+```
+
+### LogoutButton
+**File:** `components/layout/LogoutButton.tsx`
+```
+text-sm font-medium text-text-dark hover:text-accent transition-colors cursor-pointer
+```
+Calls posthog.reset() before invoking the signOut Server Action. Styled to match nav link inactive state.
+
+### NavbarAuth
+**File:** `components/layout/NavbarAuth.tsx`
+```
+Server component — renders LogoutButton for authenticated users, "Start for free" Link for guests
+Wrapped in Suspense in Navbar with fallback: w-24 h-9 rounded-md bg-overlay/20 animate-pulse
+```
+
 ### Auth Page Shell
 **File:** `app/(auth)/login/page.tsx`
 Last updated: 2026-06-08
