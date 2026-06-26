@@ -6,9 +6,9 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ## Current Status
 
-**Phase:** Phase 1 — Foundation
-**Last completed:** 04 Database Schema
-**Next:** 05 Profile Page — Full UI
+**Phase:** Phase 2 — Profile Page
+**Last completed:** 05 Profile Page — Full UI
+**Next:** 06 Profile Save Logic
 
 ---
 
@@ -23,7 +23,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ### Phase 2 — Profile Page
 
-- [ ] 05 Profile Page — Full UI
+- [x] 05 Profile Page — Full UI
 - [ ] 06 Profile Save Logic
 - [ ] 07 AI Profile Extraction from Resume
 - [ ] 08 Resume PDF Generation from Profile
@@ -50,10 +50,12 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ## Decisions Made During Build
 
-_Add decisions here as they are made during implementation._
+- **`max-w-360` over `max-w-[1440px]`** — migrated all layout wrappers to Tailwind v4 canonical class. Applies to Navbar, Footer, Hero, Features, HowItWorks, Testimonial, CtaBanner, and all future pages.
+- **NavLinks extracted to client component** — Navbar is a Server Component; active-link highlighting requires `usePathname`, so nav links live in `components/layout/NavLinks.tsx` (client).
+- **Profile page form state is client-side only** — Feature 05 is mock data only; `ProfileForm` is a `"use client"` component with local state. Feature 06 will wire it to the database.
 
 ---
 
 ## Notes
 
-_Add notes here as the build progresses — workarounds, patterns, anything that differs from the context files._
+- Profile completion percentage and missing fields are hardcoded in `app/profile/page.tsx` for Feature 05. Feature 06 will derive these from real DB data and pass them as props.

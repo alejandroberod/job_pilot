@@ -9,7 +9,7 @@ export function CtaBanner() {
           "linear-gradient(125deg, var(--color-accent-dark) 0%, var(--color-accent) 55%, var(--color-accent-light) 100%)",
       }}
     >
-      <div className="max-w-[1440px] mx-auto px-8 flex flex-col items-center text-center">
+      <div className="max-w-360 mx-auto px-8 flex flex-col items-center text-center">
         <h2 className="text-[40px] font-bold text-white leading-tight max-w-lg">
           Your next job search can feel a lot less overwhelming
         </h2>

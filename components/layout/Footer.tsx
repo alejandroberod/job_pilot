@@ -4,7 +4,7 @@ import Link from "next/link";
 export function Footer() {
   return (
     <footer className="w-full bg-surface border-t border-border">
-      <div className="max-w-[1440px] mx-auto px-6 py-8 flex items-center justify-between">
+      <div className="max-w-360 mx-auto px-6 py-8 flex items-center justify-between">
         <Link href="/" className="flex items-center">
           <Image src="/logo.png" alt="JobPilot" width={90} height={90} />
         </Link>

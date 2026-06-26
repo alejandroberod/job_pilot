@@ -22,7 +22,7 @@ export function Features() {
   return (
     <div className="bg-background">
       {/* Feature row 1 — text left, image right */}
-      <section className="max-w-[1440px] mx-auto px-8 py-24">
+      <section className="max-w-360 mx-auto px-8 py-24">
         <div className="grid grid-cols-2 gap-20 items-center">
           <div>
             <h2 className="text-[32px] font-semibold text-text-primary leading-tight">
@@ -55,7 +55,7 @@ export function Features() {
       </section>
 
       {/* Feature row 2 — image left, text right */}
-      <section className="max-w-[1440px] mx-auto px-8 pb-24">
+      <section className="max-w-360 mx-auto px-8 pb-24">
         <div className="grid grid-cols-2 gap-20 items-center">
           <div className="rounded-2xl border border-border shadow-lg overflow-hidden">
             <Image

@@ -10,14 +10,14 @@ export function Hero() {
           "linear-gradient(180deg, var(--color-accent-light) 0%, var(--color-surface) 65%)",
       }}
     >
-      <div className="max-w-[1440px] mx-auto px-8 flex flex-col items-center text-center">
+      <div className="max-w-360 mx-auto px-8 flex flex-col items-center text-center">
         <h1 className="text-[52px] font-bold text-text-primary leading-[1.15] tracking-tight max-w-2xl">
           Job hunting is hard.
           <br />
           Your tools shouldn&apos;t be.
         </h1>
 
-        <p className="mt-5 text-base text-text-secondary leading-6 max-w-[480px]">
+        <p className="mt-5 text-base text-text-secondary leading-6 max-w-120">
           Stop wasting time on jobs that don&apos;t fit. JobPilot finds roles matched to your
           skills, researches every company automatically, and gets you ready to apply — in
           minutes.

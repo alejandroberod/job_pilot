@@ -22,7 +22,7 @@ const steps = [
 export function HowItWorks() {
   return (
     <section className="bg-surface py-24">
-      <div className="max-w-[1440px] mx-auto px-8">
+      <div className="max-w-360 mx-auto px-8">
         <div className="text-center mb-16">
           <p className="text-sm font-medium text-accent mb-3">How it works</p>
           <h2 className="text-[32px] font-semibold text-text-primary leading-tight">

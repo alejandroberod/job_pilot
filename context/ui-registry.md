@@ -151,6 +151,66 @@ OAuth buttons are always outlined (not filled). `bg-surface` + `border-border` �
 
 ---
 
+### NavLinks
+**File:** `components/layout/NavLinks.tsx`
+```
+"use client" — usePathname for active detection
+Active link: text-accent
+Inactive link: text-text-dark hover:text-accent transition-colors
+Gap between links: gap-8
+```
+
+### ProfileAttentionBanner
+**File:** `components/profile/ProfileAttentionBanner.tsx`
+```
+Card: bg-surface border border-border rounded-2xl p-6 shadow-sm flex items-center justify-between gap-6
+Warning icon: inline SVG, stroke var(--color-warning)
+Title: text-sm font-semibold text-text-primary
+Subtitle: text-sm text-text-secondary max-w-lg
+Missing field tags: bg-error text-error-foreground px-2.5 py-0.5 rounded-full text-xs font-semibold
+Completion ring: SVG viewBox="0 0 100 100" w-20 h-20, -rotate-90, r=38
+Ring track: stroke var(--color-border) strokeWidth="9"
+Ring fill: stroke var(--color-error) strokeWidth="9" strokeLinecap="round"
+Percentage text: absolute inset-0 flex items-center justify-center text-base font-semibold text-text-primary
+```
+
+### ResumeSection
+**File:** `components/profile/ResumeSection.tsx`
+```
+"use client" — drag-and-drop state
+Card: bg-surface border border-border rounded-2xl p-6 shadow-sm
+Title: text-base font-semibold text-text-primary
+Subtitle: mt-1 text-sm text-text-secondary
+Drop zone: border-2 border-dashed rounded-xl p-10 flex flex-col items-center gap-2 cursor-pointer
+Drop zone idle: border-border hover:border-accent/50
+Drop zone active: border-accent bg-accent-muted
+Upload icon: UploadCloud w-10 h-10 text-text-muted
+Drop text: text-sm font-medium text-text-primary
+Sub-text: text-xs text-text-muted
+Select Resume btn: secondary style (bg-surface border border-border)
+Footer: mt-4 pt-4 border-t border-border flex items-center justify-between
+Generate button: bg-accent text-accent-foreground px-4 py-2 rounded-md text-sm font-medium
+```
+
+### ProfileForm
+**File:** `components/profile/ProfileForm.tsx`
+```
+"use client" — full form state (all fields + tag arrays + work experience array)
+Card: bg-surface border border-border rounded-2xl p-6 shadow-sm
+Section divider: my-6 border-t border-border
+Field label: text-xs font-medium text-text-secondary uppercase tracking-wide mb-1.5
+Section title: text-sm font-semibold text-text-primary mb-4
+Input: px-3 py-2 border border-border rounded-md text-sm focus:ring-1 ring-accent
+Select: same as input + appearance-none + custom chevron SVG overlay (absolute right-3)
+Tag container: flex-1 flex items-center gap-2 flex-wrap border border-border rounded-md px-3 py-2 min-h-[42px] focus-within:ring-1 ring-accent
+Tag pill: px-2 py-0.5 bg-accent-light text-accent text-xs font-medium rounded-full + X button
+Add button (tags): secondary style bg-surface border border-border
+Work experience row: grid grid-cols-2 gap-4
+Checkbox label: flex items-center gap-2 text-xs text-text-secondary accent-accent
+Textarea: same as input + resize-none
+Save button: mt-8 w-full py-3 bg-accent text-accent-foreground rounded-md text-sm font-medium
+```
+
 ### Inline Error Banner
 **File:** `app/(auth)/login/page.tsx`
 Last updated: 2026-06-08
