@@ -1,67 +1,49 @@
-# Memory — Feature 03 PostHog Initialization + Homepage fixes (complete)
+# Memory — Feature 04 Database Schema (complete)
 
-Last updated: 2026-06-25
+Last updated: 2026-06-26
 
 ## What was built
 
-### PostHog initialization (Feature 03 — complete + reviewed + all issues fixed)
+### Database Schema (Feature 04 — complete)
 
-- `app/posthog-identify.tsx` — async server component, calls `client.auth.getCurrentUser()`, renders `PostHogIdentifyClient`
-- `app/posthog-identify-client.tsx` — `"use client"`, calls `posthog.identify(userId, { email })` in useEffect
-- `lib/use-track-event.ts` — typed `TrackEventHooks`, all four project events ready to wire into future pages
-- `app/layout.tsx` — `<PostHogIdentify />` added in its own `<Suspense>` block
-- `app/providers.tsx` — refactored to call `initPostHog()` from `lib/posthog-client` (no more inline init)
-- `lib/posthog-client.ts` — guards missing key with `console.warn`, no `!` assertion
-- `lib/posthog-server.ts` — guards missing key with `console.warn`, falls back to empty string
-
-### HowItWorks (Feature 01 gap — now complete)
-
-- `components/homepage/HowItWorks.tsx` — 3-step section: "Set up your profile", "Search and match jobs", "Research and apply"
-- `app/page.tsx` — `<HowItWorks />` added between `<Hero />` and `<Features />`
-
-### Logout + posthog.reset() (Feature 03 gap — now complete)
-
-- `actions/auth.ts` — `signOut()` Server Action added: calls `client.auth.signOut()`, `clearAuthCookies(cookieStore)`, then `redirect('/login')`
-- `components/layout/LogoutButton.tsx` — `"use client"`, calls `posthog.reset()` then `signOut()` on click
-- `components/layout/NavbarAuth.tsx` — async server component: returns `<LogoutButton />` for authenticated users, `<Link href="/login">Start for free</Link>` for guests
-- `components/layout/Navbar.tsx` — hardcoded "Start for free" link replaced with `<Suspense><NavbarAuth /></Suspense>`
-
-### Context updated
-- `context/ui-registry.md` — HowItWorks, LogoutButton, NavbarAuth registered
+- `migrations/20260626144744_feature-04-database-schema.sql` — single migration file, applied successfully via `npx @insforge/cli db migrations up --all`
+- **4 tables created:** `profiles`, `agent_runs`, `jobs`, `agent_logs` — full column spec from `architecture.md`
+- **2 triggers created:**
+  - `profiles_set_updated_at` — `BEFORE UPDATE` on `profiles`, auto-sets `updated_at = now()`
+  - `on_auth_user_created` — `AFTER INSERT ON auth.users`, auto-inserts minimal profile row (`id`, `email`, `created_at`, `updated_at`) on registration. Lives in `auth` schema so not visible in `db triggers` output — this is expected.
+- **16 RLS policies** — 4 per table (SELECT / INSERT / UPDATE / DELETE), all scoped to `auth.uid()`. `profiles` uses `id = auth.uid()`; `agent_runs`, `jobs`, `agent_logs` use `user_id = auth.uid()`
+- **`resumes` storage bucket** — created private (no public access) via `npx @insforge/cli storage create-bucket resumes --private`
+- `context/progress-tracker.md` — Feature 04 marked complete, next is Feature 05
 
 ## Decisions made
 
-- **Canonical PostHog init in `lib/posthog-client.ts`** — `providers.tsx` calls `initPostHog()` from there. Never inline `posthog.init()` elsewhere.
-- **Identity pattern: server → client handoff** — `PostHogIdentify` (server) fetches user via `getCurrentUser()`, passes `userId`/`email` as props to `PostHogIdentifyClient` (client) which calls `posthog.identify()`.
-- **`posthog.reset()` fires client-side before the server redirect** — `LogoutButton` calls `posthog.reset()` first, then awaits the `signOut()` Server Action which clears cookies and redirects.
-- **`clearAuthCookies` from `@insforge/sdk/ssr`** — confirmed exported at `ssr.d.ts:55`. Same API shape as `setAuthCookies`. Used in `signOut()` to wipe auth cookies server-side.
-- **NavbarAuth uses same server→client pattern as PostHogIdentify** — async server component checks auth, client component handles interactive behavior.
-- **`max-w-[1440px]` kept as-is** — Tailwind v4 suggests `max-w-360` but all existing components use `max-w-[1440px]`. Consistency takes precedence. Change all at once if desired.
+- **Schema via CLI migrations** — applied with `db migrations up --all`. Migration file is the source of truth. Future schema changes use the same migrations workflow.
+- **Auto-create profile on registration** — `on_auth_user_created` trigger on `auth.users` inserts a minimal profile row immediately on user signup. This prevents FK violations if a user reaches Find Jobs or any agent feature before completing their profile page.
+- **`updated_at` automated via trigger** — `profiles_set_updated_at` keeps `updated_at` current automatically. Server Actions do not need to set it manually.
+- **FK chain** — `profiles.id` → `auth.users(id)`. `agent_runs.user_id` and `jobs.user_id` → `profiles(id)`. `jobs.run_id` → `agent_runs(id)` (nullable). `agent_logs.job_id` → `jobs(id)` (nullable). A profile row always exists before any agent run or job can be inserted.
 
 ## Problems solved
 
-- **`auth.getUser()` does not exist on server client** — correct method is `auth.getCurrentUser()` (async, returns `{ data: { user }, error }`). `getUser()` is synchronous and browser-only (`SessionManager`).
-- **Duplicate PostHog init** — `providers.tsx` was inlining `posthog.init()` independently. Fixed by importing `initPostHog()` from `lib/posthog-client`.
+None — clean migration, no issues.
 
 ## Current state
 
-- **Feature 01 Homepage: fully complete** — HowItWorks added, all five sections present
-- **Feature 03 PostHog Initialization: fully complete** — init, pageview, identify, reset, all four events
-- **No open review issues** — all items from the Feature 03 review are resolved
-- `progress-tracker.md`: Feature 03 marked complete, next is Feature 04
-- `ui-registry.md`: HowItWorks, LogoutButton, NavbarAuth registered
+- **Feature 01 Homepage: complete**
+- **Feature 02 Auth: complete**
+- **Feature 03 PostHog Initialization: complete**
+- **Feature 04 Database Schema: complete** — all 4 tables, triggers, RLS, and resumes bucket live in the InsForge backend
+- `progress-tracker.md`: Feature 04 marked complete, next is Feature 05
+- No open issues
 
 ## Next session starts with
 
-**Feature 04 — Database Schema** (build-plan.md step 04). Use the `insforge-cli` skill before touching any SQL.
+**Feature 05 — Profile Page Full UI** (build-plan.md step 05). Pure UI with mock data — no save logic yet.
 
-Create in this order:
-1. `profiles` table — all columns from `architecture.md`
-2. `agent_runs` table
-3. `jobs` table — include `company_research jsonb` column and all structured fields
-4. `agent_logs` table
-5. `resumes` storage bucket — authenticated access only
-6. RLS policies on all four tables — always filter by `user_id`
+Run `/architect` before building. The UI spec in `build-plan.md` is detailed:
+- Profile needs attention banner (completion % ring + missing field tags)
+- Resume section (drag-and-drop upload area)
+- Profile Information form — Personal Info, Professional Info, Work Experience (up to 3 roles), Education, Job Preferences sections
+- Save Profile button at bottom
 
 ## Open questions
 
