@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { ProfileAttentionBanner } from "@/components/profile/ProfileAttentionBanner";
-import { ProfileForm } from "@/components/profile/ProfileForm";
-import { ResumeSection } from "@/components/profile/ResumeSection";
+import { ProfilePageClient } from "@/components/profile/ProfilePageClient";
 import { createInsforgeServer } from "@/lib/insforge-server";
 import { ProfileFormData, EMPTY_PROFILE } from "@/types/profile";
 
@@ -81,8 +80,10 @@ export default async function ProfilePage() {
               completionPercentage={completionPercentage}
               missingFields={missingFields}
             />
-            <ResumeSection initialResumeUrl={profile?.resume_pdf_url ?? null} />
-            <ProfileForm initialData={initialData} />
+            <ProfilePageClient
+              initialData={initialData}
+              initialResumeUrl={profile?.resume_pdf_url ?? null}
+            />
           </div>
         </div>
       </main>

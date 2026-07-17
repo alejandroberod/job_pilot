@@ -1,22 +1,38 @@
 "use client";
 
-import { UploadCloud, FileText, ExternalLink, RefreshCw } from "lucide-react";
+import { UploadCloud, FileText, ExternalLink, RefreshCw, Sparkles, Loader2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
-import { uploadResume } from "@/actions/profile";
+import { uploadResume, extractFromResume } from "@/actions/profile";
+import { ProfileFormData } from "@/types/profile";
 
 type UploadStatus = "idle" | "uploading" | "done" | "error";
 
 type Props = {
   initialResumeUrl?: string | null;
+  onExtracted?: (data: Partial<ProfileFormData>) => void;
 };
 
-export function ResumeSection({ initialResumeUrl }: Props) {
+export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
   const [resumeUrl, setResumeUrl] = useState<string | null>(initialResumeUrl ?? null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleExtract() {
+    setIsExtracting(true);
+    setExtractError(null);
+    const result = await extractFromResume();
+    setIsExtracting(false);
+    if (result.success && result.data) {
+      onExtracted?.(result.data);
+    } else {
+      setExtractError(result.error ?? "Extraction failed");
+    }
+  }
 
   function handleFile(file: File) {
     if (file.type !== "application/pdf") return;
@@ -61,6 +77,7 @@ export function ResumeSection({ initialResumeUrl }: Props) {
       </p>
 
       {hasResume ? (
+        <>
         <div className="mt-4 border border-border rounded-xl p-4 flex items-center gap-4">
           <div className="shrink-0 w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
             <FileText className="w-5 h-5 text-accent" />
@@ -89,8 +106,25 @@ export function ResumeSection({ initialResumeUrl }: Props) {
               <RefreshCw className="w-3.5 h-3.5" />
               Replace
             </button>
+            <button
+              type="button"
+              onClick={handleExtract}
+              disabled={isExtracting}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-foreground rounded-md text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isExtracting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              {isExtracting ? "Extracting..." : "Extract"}
+            </button>
           </div>
         </div>
+        {extractError && (
+          <p className="mt-2 text-xs text-red-500">{extractError}</p>
+        )}
+        </>
       ) : (
         <>
           <div

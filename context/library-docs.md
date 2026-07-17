@@ -616,26 +616,25 @@ Only use these — others are silently ignored:
 
 ### Extract Text from Uploaded Resume
 
+This project uses `pdf-parse` v2. The API is class-based — not the v1 `pdf(buffer)` function call.
+
 ```typescript
-import pdf from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
-// In API route handling resume upload
-export async function POST(req: NextRequest) {
-  const formData = await req.formData();
-  const file = formData.get("resume") as File;
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
+// Pass a Buffer via { data: buffer }
+const parser = new PDFParse({ data: buffer });
+const pdfData = await parser.getText();
+await parser.destroy();
+const extractedText = pdfData.text; // raw text content
 
-  const pdfData = await pdf(buffer);
-  const extractedText = pdfData.text; // raw text content
-
-  // Send to GPT-4o for structured extraction
-}
+// Send to GPT-4o for structured extraction
 ```
 
 **Rules:**
 
 - Server-side only — never import in client components
+- Always call `await parser.destroy()` after extraction to free resources
 - `pdfData.text` is raw unformatted text — GPT-4o handles the structure extraction
 - Always handle parse errors — some PDFs are image-based and return empty text
 - If `pdfData.text` is empty or very short — return error to user: "Could not extract text from this PDF. Please try a different file."
+- `PDFParse` has no default export — always use the named import `{ PDFParse }`

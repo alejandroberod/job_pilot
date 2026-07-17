@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Profile Page
-**Last completed:** 06 Profile Save Logic
-**Next:** 07 AI Profile Extraction from Resume
+**Last completed:** 07 AI Profile Extraction from Resume
+**Next:** 08 Resume PDF Generation from Profile
 
 ---
 
@@ -25,7 +25,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 - [x] 05 Profile Page — Full UI
 - [x] 06 Profile Save Logic
-- [ ] 07 AI Profile Extraction from Resume
+- [x] 07 AI Profile Extraction from Resume
 - [ ] 08 Resume PDF Generation from Profile
 
 ### Phase 3 — Find Jobs Page
@@ -58,6 +58,9 @@ Update this file after every completed feature. Any AI agent reading this should
 - **`job_titles_seeking` and `preferred_locations` are `text[]`** — the form holds them as comma-separated strings; `saveProfile` splits on comma before writing; `page.tsx` joins with `', '` on read.
 - **Completion % is calculated in `app/profile/page.tsx`**, not stored in the DB — the schema has only `is_complete boolean`. `calcCompletion()` in the page derives both the percentage and missing-field labels from the loaded `ProfileFormData`.
 - **Resume upload is auto-upload** — fires immediately on file pick in `ResumeSection`; `uploadResume` server action uploads to `resumes/{uid}/resume.pdf` bucket and writes the URL back to `profiles.resume_pdf_url`.
+- **`pdf-parse` / `pdfjs-dist` must be server external packages** — these packages use a pdfjs worker that webpack cannot resolve in Next.js SSR bundles. Always keep `serverExternalPackages: ['pdf-parse', 'pdfjs-dist']` in `next.config.ts`. Removing it breaks the Extract feature at runtime.
+- **`pdf-parse` v2 API** — uses `{ PDFParse }` named import + class: `new PDFParse({ data: buffer })`, then `.getText()`, then `.destroy()`. The v1 default-export `pdf(buffer)` does not exist in v2. See `library-docs.md` for the correct pattern.
+- **Extraction bridge pattern** — `ResumeSection` and `ProfileForm` are siblings. A thin `ProfilePageClient` wrapper coordinates them: receives `onExtracted` from `ResumeSection`, increments `formKey`, and remounts `ProfileForm` with merged `initialData`. No `useEffect` + `setState` (triggers lint error). `app/profile/page.tsx` remains a pure server component.
 
 ---
 
