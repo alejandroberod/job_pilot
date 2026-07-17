@@ -1,26 +1,56 @@
 "use client";
 
-import { UploadCloud } from "lucide-react";
-import { useRef, useState } from "react";
+import { UploadCloud, FileText, ExternalLink, RefreshCw } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { uploadResume } from "@/actions/profile";
 
-export function ResumeSection() {
+type UploadStatus = "idle" | "uploading" | "done" | "error";
+
+type Props = {
+  initialResumeUrl?: string | null;
+};
+
+export function ResumeSection({ initialResumeUrl }: Props) {
+  const [resumeUrl, setResumeUrl] = useState<string | null>(initialResumeUrl ?? null);
   const [isDragging, setIsDragging] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  function handleFile(file: File) {
+    if (file.type !== "application/pdf") return;
+    setUploadStatus("uploading");
+    setErrorMessage(null);
+
+    const fd = new FormData();
+    fd.append("resume", file);
+
+    startTransition(async () => {
+      const result = await uploadResume(fd);
+      if (result.success && result.url) {
+        setResumeUrl(result.url);
+        setUploadStatus("done");
+      } else {
+        setUploadStatus("error");
+        setErrorMessage(result.error ?? "Upload failed");
+      }
+    });
+  }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file?.type === "application/pdf") {
-      setFileName(file.name);
-    }
+    if (file) handleFile(file);
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) setFileName(file.name);
+    if (file) handleFile(file);
   }
+
+  const hasResume = resumeUrl && uploadStatus !== "error";
 
   return (
     <div className="bg-surface border border-border rounded-2xl p-6 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]">
@@ -30,37 +60,78 @@ export function ResumeSection() {
         your details below.
       </p>
 
-      <div
-        role="button"
-        tabIndex={0}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
-        className={`mt-4 border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors ${
-          isDragging ? "border-accent bg-accent-muted" : "border-border hover:border-accent/50"
-        }`}
-      >
-        <UploadCloud className="w-10 h-10 text-text-muted" />
-        <p className="text-sm font-medium text-text-primary">Click to upload or drag and drop</p>
-        <p className="text-xs text-text-muted">PDF formatting only. Maximum file size 5MB.</p>
-        {fileName && <p className="text-xs text-accent mt-1 font-medium">{fileName}</p>}
+      {hasResume ? (
+        <div className="mt-4 border border-border rounded-xl p-4 flex items-center gap-4">
+          <div className="shrink-0 w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
+            <FileText className="w-5 h-5 text-accent" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-text-primary truncate">resume.pdf</p>
+            <p className="text-xs text-text-muted mt-0.5">
+              {uploadStatus === "done" ? "Just uploaded" : "Previously uploaded"}
+            </p>
+          </div>
+          <div className="shrink-0 flex items-center gap-2">
+            <a
+              href="/api/resume"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-md text-xs font-medium text-text-primary hover:bg-surface-secondary transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              View
+            </a>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-md text-xs font-medium text-text-primary hover:bg-surface-secondary transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Replace
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div
+            role="button"
+            tabIndex={0}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
+            className={`mt-4 border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors ${
+              isDragging ? "border-accent bg-accent-muted" : "border-border hover:border-accent/50"
+            }`}
+          >
+            <UploadCloud className="w-10 h-10 text-text-muted" />
+            <p className="text-sm font-medium text-text-primary">Click to upload or drag and drop</p>
+            <p className="text-xs text-text-muted">PDF formatting only. Maximum file size 5MB.</p>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            inputRef.current?.click();
-          }}
-          className="mt-3 px-4 py-2 bg-surface border border-border text-text-primary text-sm font-medium rounded-md hover:bg-surface-secondary transition-colors"
-        >
-          Select Resume
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                inputRef.current?.click();
+              }}
+              className="mt-3 px-4 py-2 bg-surface border border-border text-text-primary text-sm font-medium rounded-md hover:bg-surface-secondary transition-colors"
+            >
+              Select Resume
+            </button>
+          </div>
+
+          {uploadStatus === "uploading" && (
+            <p className="mt-2 text-xs text-text-muted">Uploading resume...</p>
+          )}
+          {uploadStatus === "error" && (
+            <p className="mt-2 text-xs text-red-500">{errorMessage}</p>
+          )}
+        </>
+      )}
 
       <input
         ref={inputRef}
@@ -76,7 +147,7 @@ export function ResumeSection() {
         </p>
         <button
           type="button"
-          className="flex-shrink-0 flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
+          className="shrink-0 flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
         >
           <span>✦</span>
           Generate Resume from Profile

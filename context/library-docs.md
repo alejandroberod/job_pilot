@@ -35,21 +35,21 @@ Never rely on general training knowledge alone for library APIs — they change 
 
 ```typescript
 // Read
-const { data, error } = await insforge
+const { data, error } = await insforge.database
   .from("jobs")
   .select("*")
   .eq("user_id", user.id)
   .order("found_at", { ascending: false });
 
 // Insert
-const { data, error } = await insforge
+const { data, error } = await insforge.database
   .from("jobs")
-  .insert({ user_id: user.id, title, company, match_score })
+  .insert([{ user_id: user.id, title, company, match_score }])
   .select()
   .single();
 
 // Update
-const { error } = await insforge
+const { error } = await insforge.database
   .from("jobs")
   .update({ company_research: dossier })
   .eq("id", jobId)
@@ -58,29 +58,38 @@ const { error } = await insforge
 
 **Rules:**
 
+- Always use `insforge.database.from()` — never `insforge.from()` (does not exist)
 - Always scope queries to `user_id` — never query without user filter
 - Always handle the `error` return — never assume success
 - Use `.single()` when expecting exactly one row
 
 ---
 
+### Auth (Server Actions / Server Components)
+
+```typescript
+// Get current user — use getCurrentUser(), NOT getUser()
+const { data, error } = await insforge.auth.getCurrentUser()
+if (error || !data?.user) return { success: false, error: 'Not authenticated' }
+const user = data.user
+```
+
+---
+
 ### Storage
 
 ```typescript
-// Upload file
+// Upload file — pass File or Blob (not Buffer)
+// In server actions: convert Buffer → Blob first
+const blob = new Blob([buffer], { type: 'application/pdf' })
 const { data, error } = await insforge.storage
   .from("resumes")
-  .upload(`${userId}/resume.pdf`, fileBuffer, {
-    contentType: "application/pdf",
-    upsert: true, // overwrites existing file
-  });
+  .upload(`${userId}/resume.pdf`, blob)
+// data.url — the public URL returned directly from upload
+// data.key — the storage key (save both if you need to delete later)
 
-// Get public URL
-const { data } = insforge.storage
-  .from("resumes")
-  .getPublicUrl(`${userId}/resume.pdf`);
-
-const url = data.publicUrl;
+// Get public URL synchronously (returns string, not { data })
+const url = insforge.storage.from("resumes").getPublicUrl(`${userId}/resume.pdf`)
 ```
 
 **Storage paths:**
@@ -89,7 +98,10 @@ const url = data.publicUrl;
 
 **Rules:**
 
-- Always use `upsert: true` for base resume uploads — overwrites existing file
+- `upload()` accepts `File | Blob` only — convert `Buffer` with `new Blob([buffer], { type })`
+- `upload()` has no options argument — no `upsert`, no `contentType` in the call
+- Re-uploading to the same path overwrites the existing file (upsert is the default)
+- `getPublicUrl()` is synchronous and returns a `string` directly — no `await`, no `data` wrapper
 - Always save the public URL back to the DB after upload
 - Never write files to disk — always upload buffer directly to storage
 
