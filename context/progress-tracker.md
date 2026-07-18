@@ -6,9 +6,9 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ## Current Status
 
-**Phase:** Phase 2 — Profile Page
-**Last completed:** 07 AI Profile Extraction from Resume
-**Next:** 08 Resume PDF Generation from Profile
+**Phase:** Phase 2 — Profile Page (complete)
+**Last completed:** 08 Resume PDF Generation from Profile
+**Next:** 09 Find Jobs Page — Full UI (Phase 3 begins)
 
 ---
 
@@ -26,7 +26,7 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] 05 Profile Page — Full UI
 - [x] 06 Profile Save Logic
 - [x] 07 AI Profile Extraction from Resume
-- [ ] 08 Resume PDF Generation from Profile
+- [x] 08 Resume PDF Generation from Profile
 
 ### Phase 3 — Find Jobs Page
 
@@ -61,6 +61,15 @@ Update this file after every completed feature. Any AI agent reading this should
 - **`pdf-parse` / `pdfjs-dist` must be server external packages** — these packages use a pdfjs worker that webpack cannot resolve in Next.js SSR bundles. Always keep `serverExternalPackages: ['pdf-parse', 'pdfjs-dist']` in `next.config.ts`. Removing it breaks the Extract feature at runtime.
 - **`pdf-parse` v2 API** — uses `{ PDFParse }` named import + class: `new PDFParse({ data: buffer })`, then `.getText()`, then `.destroy()`. The v1 default-export `pdf(buffer)` does not exist in v2. See `library-docs.md` for the correct pattern.
 - **Extraction bridge pattern** — `ResumeSection` and `ProfileForm` are siblings. A thin `ProfilePageClient` wrapper coordinates them: receives `onExtracted` from `ResumeSection`, increments `formKey`, and remounts `ProfileForm` with merged `initialData`. No `useEffect` + `setState` (triggers lint error). `app/profile/page.tsx` remains a pure server component.
+- **Resume generation is an API route, not a server action** — `POST /api/resume/generate`. Reads current saved profile from DB (not form state), calls GPT-4o for polished summary + work experience bullets, renders PDF with `@react-pdf/renderer` via `renderToBuffer()`, uploads to `resumes/{userId}/resume.pdf` (overwrites), saves URL to `profiles.resume_pdf_url`. Client calls `router.refresh()` on success so the server component re-fetches the updated URL.
+- **`@react-pdf/renderer` must be in `serverExternalPackages`** — same reason as `pdf-parse`/`pdfjs-dist`. Always keep `'@react-pdf/renderer'` in the `serverExternalPackages` array in `next.config.ts`.
+- **InsForge storage `upload()` has no options argument** — re-uploading to the same path overwrites automatically (upsert is the default). Do not pass `{ upsert: true }` — it is not supported in this SDK version.
+- **`renderToBuffer` type cast required** — `createElement(ResumePDF, props)` returns `FunctionComponentElement<ResumePDFProps>` but `renderToBuffer` expects `ReactElement<DocumentProps>`. Cast with `as unknown as ReactElement<DocumentProps>` — runtime is correct, this is a type-only workaround.
+- **Unique timestamped storage paths for every upload/generate** — path is `${userId}/${Date.now()}-resume.pdf`, never the fixed `${userId}/resume.pdf`. InsForge's CDN caches by path; overwriting the same path served stale content. Unique paths bypass that completely. Old records with a full `https://` URL are handled by the backward-compat URL parser in `/api/resume`.
+- **`resume_pdf_url` stores the storage path, not the full CDN URL** — `uploadResume` and the generate route both write the relative path (e.g. `userId/1720000000000-resume.pdf`) to `profiles.resume_pdf_url`. The UI only checks `!!resumeUrl` (truthy), so a path works fine. Storing the path avoids URL-format fragility.
+- **`/api/resume` reads the key from DB, not a hardcoded path** — GET handler reads `resume_pdf_url` from the profile row, treats it as the storage key (new format) or parses the key out of a full URL (old format). This means View always fetches the correct file after any replace or generate.
+- **Generate button hidden when resume exists** — `ResumeSection` wraps the generate section in `{!hasResume && ...}`. When a file card is visible, the generate section is hidden; it only appears on the empty-state drop zone screen.
+- **`hasResume = !!resumeUrl` (decoupled from `uploadStatus`)** — previously `uploadStatus !== "error"` was included, which collapsed the file card on any Replace failure. Now the card stays visible whenever a URL is set; Replace errors show inline under the card instead.
 
 ---
 

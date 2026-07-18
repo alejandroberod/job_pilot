@@ -5,36 +5,43 @@ import { useRef, useState, useTransition } from "react";
 import { uploadResume, extractFromResume } from "@/actions/profile";
 import { ProfileFormData } from "@/types/profile";
 
-type UploadStatus = "idle" | "uploading" | "done" | "error";
+type UploadStatus = "idle" | "uploading" | "done" | "generated" | "error";
 
 type Props = {
   initialResumeUrl?: string | null;
   onExtracted?: (data: Partial<ProfileFormData>) => void;
+  onGenerate?: () => Promise<string>;
+  canGenerate?: boolean;
 };
 
-export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
+export function ResumeSection({ initialResumeUrl, onExtracted, onGenerate, canGenerate = true }: Props) {
   const [resumeUrl, setResumeUrl] = useState<string | null>(initialResumeUrl ?? null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function handleExtract() {
+  function handleExtract() {
     setIsExtracting(true);
     setExtractError(null);
-    const result = await extractFromResume();
-    setIsExtracting(false);
-    if (result.success && result.data) {
-      onExtracted?.(result.data);
-    } else {
-      setExtractError(result.error ?? "Extraction failed");
-    }
+    startTransition(async () => {
+      const result = await extractFromResume();
+      setIsExtracting(false);
+      if (result.success && result.data) {
+        onExtracted?.(result.data);
+      } else {
+        setExtractError(result.error ?? "Extraction failed");
+      }
+    });
   }
 
   function handleFile(file: File) {
+    if (inputRef.current) inputRef.current.value = "";
     if (file.type !== "application/pdf") return;
     setUploadStatus("uploading");
     setErrorMessage(null);
@@ -66,7 +73,7 @@ export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
     if (file) handleFile(file);
   }
 
-  const hasResume = resumeUrl && uploadStatus !== "error";
+  const hasResume = !!resumeUrl;
 
   return (
     <div className="bg-surface border border-border rounded-2xl p-6 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]">
@@ -85,7 +92,7 @@ export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-text-primary truncate">resume.pdf</p>
             <p className="text-xs text-text-muted mt-0.5">
-              {uploadStatus === "done" ? "Just uploaded" : "Previously uploaded"}
+              {uploadStatus === "uploading" ? "Replacing..." : uploadStatus === "done" ? "Just uploaded" : uploadStatus === "generated" ? "Just generated" : "Previously uploaded"}
             </p>
           </div>
           <div className="shrink-0 flex items-center gap-2">
@@ -121,6 +128,9 @@ export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
             </button>
           </div>
         </div>
+        {uploadStatus === "error" && errorMessage && (
+          <p className="mt-2 text-xs text-red-500">{errorMessage}</p>
+        )}
         {extractError && (
           <p className="mt-2 text-xs text-red-500">{extractError}</p>
         )}
@@ -175,18 +185,44 @@ export function ResumeSection({ initialResumeUrl, onExtracted }: Props) {
         onChange={handleFileChange}
       />
 
-      <div className="mt-4 pt-4 border-t border-border flex items-center justify-between gap-4">
-        <p className="text-sm text-text-secondary">
-          Need a fresh document based on the fields below?
-        </p>
-        <button
-          type="button"
-          className="shrink-0 flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
-        >
-          <span>✦</span>
-          Generate Resume from Profile
-        </button>
-      </div>
+      {!hasResume && <div className="mt-4 pt-4 border-t border-border flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-text-secondary">
+            Need a fresh document based on the fields below?
+          </p>
+          <button
+            type="button"
+            disabled={isGenerating || !canGenerate}
+            title={!canGenerate ? "Add your name and at least one skill or work experience first" : undefined}
+            onClick={async () => {
+              setIsGenerating(true);
+              setGenerateError(null);
+              try {
+                const url = await onGenerate?.();
+                if (url) {
+                  setResumeUrl(url);
+                  setUploadStatus("generated");
+                }
+              } catch {
+                setGenerateError("Failed to generate resume. Please try again.");
+              } finally {
+                setIsGenerating(false);
+              }
+            }}
+            className="shrink-0 flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isGenerating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <span>✦</span>
+            )}
+            {isGenerating ? "Generating..." : "Generate Resume from Profile"}
+          </button>
+        </div>
+        {generateError && (
+          <p className="text-xs text-red-500 text-right">{generateError}</p>
+        )}
+      </div>}
     </div>
   );
 }

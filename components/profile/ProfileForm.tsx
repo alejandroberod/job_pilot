@@ -119,7 +119,7 @@ export function ProfileForm({ initialData }: Props) {
       <div className="mt-6">
         <p className={sectionTitleClass}>Personal Info</p>
         <div className="grid grid-cols-2 gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Full Name</label>
             <input
               type="text"
@@ -129,7 +129,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Email</label>
             <input
               type="email"
@@ -138,7 +138,7 @@ export function ProfileForm({ initialData }: Props) {
               className={`${inputClass} opacity-60 cursor-not-allowed`}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Phone Number</label>
             <input
               type="tel"
@@ -148,7 +148,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Location</label>
             <input
               type="text"
@@ -158,7 +158,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>LinkedIn URL</label>
             <input
               type="url"
@@ -168,7 +168,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Portfolio / GitHub</label>
             <input
               type="url"
@@ -217,7 +217,7 @@ export function ProfileForm({ initialData }: Props) {
       <div>
         <p className={sectionTitleClass}>Professional Info</p>
         <div className="flex flex-col gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Current / Recent Job Title</label>
             <input
               type="text"
@@ -260,7 +260,7 @@ export function ProfileForm({ initialData }: Props) {
                 </svg>
               </div>
             </div>
-            <div>
+            <div suppressHydrationWarning>
               <label className={labelClass}>Years of Experience</label>
               <input
                 type="number"
@@ -400,7 +400,7 @@ export function ProfileForm({ initialData }: Props) {
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Company Name</label>
                   <input
                     type="text"
@@ -410,7 +410,7 @@ export function ProfileForm({ initialData }: Props) {
                     className={inputClass}
                   />
                 </div>
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Job Title</label>
                   <input
                     type="text"
@@ -420,7 +420,7 @@ export function ProfileForm({ initialData }: Props) {
                     className={inputClass}
                   />
                 </div>
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Start Date</label>
                   <input
                     type="month"
@@ -511,7 +511,7 @@ export function ProfileForm({ initialData }: Props) {
               </svg>
             </div>
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Field of Study</label>
             <input
               type="text"
@@ -521,7 +521,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Institution Name</label>
             <input
               type="text"
@@ -531,7 +531,7 @@ export function ProfileForm({ initialData }: Props) {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Graduation Year</label>
             <input
               type="text"
@@ -550,7 +550,7 @@ export function ProfileForm({ initialData }: Props) {
       <div>
         <p className={sectionTitleClass}>Job Preferences</p>
         <div className="flex flex-col gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Job Titles Seeking</label>
             <input
               type="text"
@@ -590,7 +590,7 @@ export function ProfileForm({ initialData }: Props) {
                 </svg>
               </div>
             </div>
-            <div>
+            <div suppressHydrationWarning>
               <label className={labelClass}>
                 Salary Expectation{" "}
                 <span className="normal-case font-normal text-text-muted">(optional)</span>
@@ -604,7 +604,7 @@ export function ProfileForm({ initialData }: Props) {
               />
             </div>
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>
               Preferred Locations{" "}
               <span className="normal-case font-normal text-text-muted">(optional)</span>

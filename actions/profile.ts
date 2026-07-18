@@ -112,20 +112,20 @@ export async function uploadResume(
 
     const buffer = Buffer.from(await file.arrayBuffer())
     const blob = new Blob([buffer], { type: 'application/pdf' })
-    const path = `${user.id}/resume.pdf`
+    const path = `${user.id}/${Date.now()}-resume.pdf`
 
-    const { data: uploadData, error: uploadError } = await insforge.storage
+    const { error: uploadError } = await insforge.storage
       .from('resumes')
       .upload(path, blob)
 
-    if (uploadError || !uploadData?.url) {
+    if (uploadError) {
       console.error('[actions/profile] uploadResume storage:', uploadError)
       return { success: false, error: 'Failed to upload resume' }
     }
 
     const { error: dbError } = await insforge.database
       .from('profiles')
-      .update({ resume_pdf_url: uploadData.url })
+      .update({ resume_pdf_url: path })
       .eq('id', user.id)
 
     if (dbError) {
@@ -134,7 +134,7 @@ export async function uploadResume(
     }
 
     revalidatePath('/profile')
-    return { success: true, url: uploadData.url }
+    return { success: true, url: path }
   } catch (err) {
     console.error('[actions/profile] uploadResume:', err)
     return { success: false, error: 'Failed to upload resume' }
@@ -183,7 +183,7 @@ export async function extractFromResume(): Promise<{
       model: 'gpt-4o',
       response_format: { type: 'json_object' },
       temperature: 0.3,
-      max_tokens: 800,
+      max_tokens: 1500,
       messages: [
         {
           role: 'system',
