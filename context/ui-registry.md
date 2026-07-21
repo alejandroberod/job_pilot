@@ -211,6 +211,20 @@ Textarea: same as input + resize-none
 Save button: mt-8 w-full py-3 bg-accent text-accent-foreground rounded-md text-sm font-medium
 ```
 
+### ResumePDF
+**File:** `components/pdf/ResumePDF.tsx`
+```
+Server-only @react-pdf/renderer component — no "use client"
+Page: A4, Helvetica font, paddingHorizontal 48, paddingVertical 40
+Header: name (22px bold) + contact row (9px muted dots separator)
+Section heading: 9px bold uppercase, letterSpacing 1, color accent #7C5CFC, 0.5px bottom border
+Summary: 10px body text, lineHeight 1.5
+Experience entry: title (bold) + company below, dates right-aligned, bullets with purple dot
+Skill tags: 9px, bg #F3F0FF (accent-light), borderRadius 4, paddingHorizontal 7
+Education: degree + field (bold), institution + year (muted)
+Sections omitted when no data (no work experience → skip; no skills → skip; no education → skip)
+```
+
 ### Inline Error Banner
 **File:** `app/(auth)/login/page.tsx`
 Last updated: 2026-06-08

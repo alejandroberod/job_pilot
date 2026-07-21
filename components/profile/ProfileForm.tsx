@@ -1,76 +1,11 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { saveProfile } from "@/actions/profile";
+import { ProfileFormData, WorkExperience, EMPTY_PROFILE } from "@/types/profile";
 
-type WorkExperience = {
-  id: string;
-  company: string;
-  jobTitle: string;
-  startDate: string;
-  endDate: string;
-  current: boolean;
-  responsibilities: string;
-};
-
-type ProfileFormData = {
-  fullName: string;
-  email: string;
-  phone: string;
-  location: string;
-  linkedIn: string;
-  portfolio: string;
-  workAuthorization: string;
-  currentJobTitle: string;
-  experienceLevel: string;
-  yearsOfExperience: string;
-  skills: string[];
-  industries: string[];
-  workExperience: WorkExperience[];
-  highestDegree: string;
-  fieldOfStudy: string;
-  institution: string;
-  graduationYear: string;
-  jobTitlesSeeking: string;
-  remotePreference: string;
-  salaryExpectation: string;
-  preferredLocations: string;
-};
-
-const MOCK_DATA: ProfileFormData = {
-  fullName: "Faiyun Ali",
-  email: "faiyun@yomalery.pro",
-  phone: "",
-  location: "",
-  linkedIn: "https://linkedin.com/in/faiyun",
-  portfolio: "https://github.com/ci/faiyun",
-  workAuthorization: "Citizen",
-  currentJobTitle: "Frontend Engineer",
-  experienceLevel: "Junior",
-  yearsOfExperience: "4",
-  skills: ["React", "TypeScript", "Next.js", "Tailwind CSS"],
-  industries: [],
-  workExperience: [
-    {
-      id: "1",
-      company: "Vercel",
-      jobTitle: "Frontend Engineer",
-      startDate: "2023-01",
-      endDate: "",
-      current: true,
-      responsibilities:
-        "Built Next.js features and optimized web vitals. Led a team of 3 developers.",
-    },
-  ],
-  highestDegree: "High School",
-  fieldOfStudy: "Computer Science",
-  institution: "",
-  graduationYear: "",
-  jobTitlesSeeking: "Frontend Engineer, React Developer",
-  remotePreference: "Any",
-  salaryExpectation: "",
-  preferredLocations: "",
-};
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 const inputClass =
   "w-full px-3 py-2 bg-surface border border-border rounded-md text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent transition-colors";
@@ -82,10 +17,17 @@ const labelClass = "block text-xs font-medium text-text-secondary uppercase trac
 
 const sectionTitleClass = "text-sm font-semibold text-text-primary mb-4";
 
-export function ProfileForm() {
-  const [form, setForm] = useState<ProfileFormData>(MOCK_DATA);
+type Props = {
+  initialData?: ProfileFormData
+}
+
+export function ProfileForm({ initialData }: Props) {
+  const [form, setForm] = useState<ProfileFormData>(initialData ?? EMPTY_PROFILE);
   const [skillInput, setSkillInput] = useState("");
   const [industryInput, setIndustryInput] = useState("");
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function updateField<K extends keyof ProfileFormData>(key: K, value: ProfileFormData[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -153,7 +95,17 @@ export function ProfileForm() {
   }
 
   function handleSave() {
-    // Feature 06 will wire this to the database
+    setSaveStatus("saving");
+    setSaveError(null);
+    startTransition(async () => {
+      const result = await saveProfile(form);
+      if (result.success) {
+        setSaveStatus("saved");
+      } else {
+        setSaveStatus("error");
+        setSaveError(result.error ?? "Failed to save profile");
+      }
+    });
   }
 
   return (
@@ -167,7 +119,7 @@ export function ProfileForm() {
       <div className="mt-6">
         <p className={sectionTitleClass}>Personal Info</p>
         <div className="grid grid-cols-2 gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Full Name</label>
             <input
               type="text"
@@ -177,7 +129,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Email</label>
             <input
               type="email"
@@ -186,7 +138,7 @@ export function ProfileForm() {
               className={`${inputClass} opacity-60 cursor-not-allowed`}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Phone Number</label>
             <input
               type="tel"
@@ -196,7 +148,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Location</label>
             <input
               type="text"
@@ -206,7 +158,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>LinkedIn URL</label>
             <input
               type="url"
@@ -216,7 +168,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Portfolio / GitHub</label>
             <input
               type="url"
@@ -265,7 +217,7 @@ export function ProfileForm() {
       <div>
         <p className={sectionTitleClass}>Professional Info</p>
         <div className="flex flex-col gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Current / Recent Job Title</label>
             <input
               type="text"
@@ -308,7 +260,7 @@ export function ProfileForm() {
                 </svg>
               </div>
             </div>
-            <div>
+            <div suppressHydrationWarning>
               <label className={labelClass}>Years of Experience</label>
               <input
                 type="number"
@@ -448,7 +400,7 @@ export function ProfileForm() {
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Company Name</label>
                   <input
                     type="text"
@@ -458,7 +410,7 @@ export function ProfileForm() {
                     className={inputClass}
                   />
                 </div>
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Job Title</label>
                   <input
                     type="text"
@@ -468,7 +420,7 @@ export function ProfileForm() {
                     className={inputClass}
                   />
                 </div>
-                <div>
+                <div suppressHydrationWarning>
                   <label className={labelClass}>Start Date</label>
                   <input
                     type="month"
@@ -559,7 +511,7 @@ export function ProfileForm() {
               </svg>
             </div>
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Field of Study</label>
             <input
               type="text"
@@ -569,7 +521,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Institution Name</label>
             <input
               type="text"
@@ -579,7 +531,7 @@ export function ProfileForm() {
               className={inputClass}
             />
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Graduation Year</label>
             <input
               type="text"
@@ -598,7 +550,7 @@ export function ProfileForm() {
       <div>
         <p className={sectionTitleClass}>Job Preferences</p>
         <div className="flex flex-col gap-4">
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>Job Titles Seeking</label>
             <input
               type="text"
@@ -638,7 +590,7 @@ export function ProfileForm() {
                 </svg>
               </div>
             </div>
-            <div>
+            <div suppressHydrationWarning>
               <label className={labelClass}>
                 Salary Expectation{" "}
                 <span className="normal-case font-normal text-text-muted">(optional)</span>
@@ -652,7 +604,7 @@ export function ProfileForm() {
               />
             </div>
           </div>
-          <div>
+          <div suppressHydrationWarning>
             <label className={labelClass}>
               Preferred Locations{" "}
               <span className="normal-case font-normal text-text-muted">(optional)</span>
@@ -672,10 +624,17 @@ export function ProfileForm() {
       <button
         type="button"
         onClick={handleSave}
-        className="mt-8 w-full py-3 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
+        disabled={isPending}
+        className="mt-8 w-full py-3 bg-accent text-accent-foreground text-sm font-medium rounded-md hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        Save Profile
+        {isPending ? "Saving..." : saveStatus === "saved" ? "Saved" : "Save Profile"}
       </button>
+      {saveStatus === "saved" && (
+        <p className="mt-2 text-xs text-green-600 font-medium text-center">Profile saved successfully.</p>
+      )}
+      {saveStatus === "error" && (
+        <p className="mt-2 text-xs text-red-500 text-center">{saveError}</p>
+      )}
     </div>
   );
 }

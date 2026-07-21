@@ -1,61 +1,61 @@
-# Memory — Feature 05 Profile Page Full UI (complete)
+# Memory — Feature 08 Resume PDF Generation (complete + post-review fixes)
 
-Last updated: 2026-06-26
+Last updated: 2026-07-17
 
 ## What was built
 
-### Feature 05 — Profile Page Full UI
+**Feature 08 — Resume PDF Generation from Profile (complete)**
 
-- `app/profile/page.tsx` — Server Component page; renders three sections with hardcoded mock data (70% completion, missing fields: PHONE, LOCATION, EDUCATION)
-- `components/layout/NavLinks.tsx` — new Client Component using `usePathname` for active link highlighting (accent color on active route)
-- `components/layout/Navbar.tsx` — updated to use `NavLinks` instead of hardcoded `<Link>` elements
-- `components/profile/ProfileAttentionBanner.tsx` — attention banner with SVG donut ring (completion %) and red missing-field pill tags
-- `components/profile/ResumeSection.tsx` — drag-and-drop upload card with file state + "Generate Resume from Profile" button
-- `components/profile/ProfileForm.tsx` — full form Client Component with local state for all fields: Personal Info, Professional Info (with tag inputs for skills/industries), Work Experience (dynamic, up to 3 roles), Education, Job Preferences, and a no-op Save button
-- **All 7 existing layout/homepage components** — migrated `max-w-[1440px]` → `max-w-360` (Tailwind v4 canonical)
-- `context/progress-tracker.md` — Feature 05 marked complete, next is Feature 06
-- `context/ui-registry.md` — NavLinks, ProfileAttentionBanner, ResumeSection, ProfileForm all documented
-
-### Dependency to install
-
-`lucide-react` is used in `ResumeSection.tsx` (UploadCloud) and `ProfileForm.tsx` (Plus, X) but is **not yet installed**. Run `npm install lucide-react` before running the dev server.
+- **`components/pdf/ResumePDF.tsx`** (NEW) — server-only `@react-pdf/renderer` component. Props: `profile` + `generatedContent: { summary, experiences[] }`. Layout: Header → Professional Summary → Work Experience (bullets) → Skills (tags) → Education. Accent `#7C5CFC` for section headings, `#F3F0FF` skill tag backgrounds. Sections omitted when no data.
+- **`app/api/resume/generate/route.ts`** (NEW) — POST handler. Auth → DB read → GPT-4o (model `gpt-4o`, temp 0.4, max_tokens 1200, `response_format: json_object`) → `renderToBuffer` → InsForge Storage upload → DB update → returns `{ success: true, url: path }`.
+- **`app/api/resume/route.ts`** (UPDATED) — GET handler now reads `resume_pdf_url` from `profiles` table and uses it as the storage key (with backward-compat fallback for old full-URL records). No longer uses hardcoded `${userId}/resume.pdf`.
+- **`actions/profile.ts`** (UPDATED) — `uploadResume` uses timestamped path `${userId}/${Date.now()}-resume.pdf`, stores the **path** (not full CDN URL) in `profiles.resume_pdf_url`, returns path as `url`.
+- **`next.config.ts`** (UPDATED) — `@react-pdf/renderer` added to `serverExternalPackages`.
+- **`components/profile/ResumeSection.tsx`** (UPDATED) — Generate section hidden when `hasResume` is true (only shown on empty state). `hasResume = !!resumeUrl` (decoupled from `uploadStatus`). Replace errors show inline in the card. File input reset after every pick. "Replacing..." subtitle while upload in progress.
+- **`components/profile/ProfilePageClient.tsx`** (UPDATED) — `handleGenerate` calls `POST /api/resume/generate`, calls `router.refresh()`, returns path string. `canGenerate` guards the button (requires name + skills or work experience).
+- **`components/profile/ProfileForm.tsx`** (UPDATED) — `suppressHydrationWarning` on all label+input wrapper divs (LastPass extension injects child nodes causing hydration mismatch).
+- **`context/progress-tracker.md`** — Feature 08 complete, all decisions recorded.
+- **`context/ui-registry.md`** — `ResumePDF` component entry added.
 
 ## Decisions made
 
-- **`max-w-360` is the canonical form** — Tailwind v4 canonical class for 1440px max-width. Applied everywhere. All future pages/layouts use `max-w-360`.
-- **NavLinks as a client component** — `Navbar` stays a Server Component; only the nav links need `usePathname`, extracted to `NavLinks.tsx`.
-- **Profile form is fully client-side for Feature 05** — mock data initialized in `useState`. Feature 06 will replace with DB reads and Server Actions.
-- **Completion % and missing fields hardcoded in page.tsx** — Feature 06 will derive these from real profile data.
+- **Unique timestamped storage paths** — every upload and generate uses `${userId}/${Date.now()}-resume.pdf`. InsForge CDN caches by path; overwriting the same path served stale content on View. Unique paths bypass the cache entirely. This fixed the Replace button showing the old PDF.
+- **`resume_pdf_url` stores the storage path, not the full CDN URL** — `uploadResume` and the generate route write the relative path to DB. The UI only checks `!!resumeUrl` (truthy) so a path works. The `/api/resume` route uses this path as the SDK download key.
+- **`/api/resume` reads key from DB** — backward compat: if stored value starts with `http`, the key is extracted by splitting on `/resumes/`. If it's already a path, it's used directly.
+- **Generate button hidden when resume exists** — `{!hasResume && <div>...generate section...</div>}` in `ResumeSection`. Generate is only offered when the drop zone is visible (no existing resume).
+- **`hasResume = !!resumeUrl`** — previously included `uploadStatus !== "error"` which collapsed the card on Replace failure. Now card stays visible as long as a URL/path is set.
+- **`renderToBuffer` type cast** — `createElement(ResumePDF, props) as unknown as ReactElement<DocumentProps>`. TypeScript only — runtime is correct.
+- **InsForge storage `upload()` has no options argument** — do not pass `{ upsert: true }`.
+- **`@react-pdf/renderer` in `serverExternalPackages`** — same reason as `pdf-parse`/`pdfjs-dist`: webpack cannot resolve the internal worker paths.
+- **Generation is an API route, not a server action** — `renderToBuffer` + large binary payload fits better as a route handler.
+- **`suppressHydrationWarning` on input wrapper divs** — LastPass injects a `<div data-lastpass-icon-root>` as a first child of input containers. Added to all wrapper divs in `ProfileForm` to suppress the server/client mismatch.
 
 ## Problems solved
 
-- `lucide-react` was not installed — identified during session. Install with `npm install lucide-react` before next dev run.
+- **Replace showed old PDF after upload** — InsForge CDN cached the file at the fixed path. Fixed by switching to unique timestamped paths per upload.
+- **Replace card collapsed on failure** — `hasResume` included `uploadStatus !== "error"` which hid the card. Decoupled to `!!resumeUrl`.
+- **File input didn't fire onChange for same file twice** — reset `inputRef.current.value = ""` at the start of `handleFile`.
+- **`resumeUrl` state didn't update after generate** — `onGenerate` was `void`; changed to `Promise<string>`, `handleGenerate` returns the path, `ResumeSection` calls `setResumeUrl(url)`.
+- **Hydration error from LastPass** — `suppressHydrationWarning` on all label+input wrapper divs in `ProfileForm`.
+- **`Cache-Control: no-store`** added to `/api/resume` to prevent browser-level caching.
 
 ## Current state
 
-- **Feature 01 Homepage: complete**
-- **Feature 02 Auth: complete**
-- **Feature 03 PostHog Initialization: complete**
-- **Feature 04 Database Schema: complete**
-- **Feature 05 Profile Page Full UI: complete** — `/profile` renders the full page with mock data; all interactions (tag add/remove, work experience add/remove, drag-and-drop) work in local state
-- **`lucide-react` is NOT yet installed** — must run `npm install lucide-react` before the dev server will compile
+- **Features 01–08: all complete**
+- Phase 2 (Profile Page) fully done
+- Resume upload, extract, replace, and generate all working end to end
+- TypeScript clean, no known regressions
 
 ## Next session starts with
 
-1. Run `npm install lucide-react` if not already done
-2. **Feature 06 — Profile Save Logic** (build-plan.md step 06)
+**Feature 09 — Find Jobs Page — Full UI** (Phase 3 begins).
 
-Feature 06 scope:
-- Server Action in `actions/profile.ts` saves all form fields to `profiles` table
-- Resume PDF uploaded to InsForge Storage at `resumes/{user_id}/resume.pdf` with `upsert: true`
-- `resume_pdf_url` saved to `profiles` table after upload
-- `is_complete` set to `true` when all required fields are filled
-- Completion percentage and missing fields calculated and saved
-- Form pre-fills with existing data on return visits
-- `revalidatePath('/profile')` called after save
+Run `/remember restore` then `/architect` for Feature 09 before writing any code.
 
-Run `/architect` before wiring the save logic.
+Read `context/build-plan.md` feature 09 for scope.
 
 ## Open questions
 
+- Old storage files accumulate (each replace/generate creates a new object). No cleanup yet — acceptable for now, add a purge step later.
+- `cover_letter_tone` column exists in DB but is not in the profile form — decide if it belongs in Feature 09 or a later feature.
 - **Production redirect URL** — `insforge.toml` only has `http://localhost:3000/api/auth/callback`. Add production URL before deploying.
